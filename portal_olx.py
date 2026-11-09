@@ -87,9 +87,26 @@ def gravar_cards_olx(cur, cards, finalidade, uf, cidade=None, so_da_cidade=False
     `so_da_cidade`: na busca por texto vêm cards de cidades vizinhas (o termo
     aparece na descrição); grava só os que o OLX localiza na própria cidade."""
     n = 0
+    uf_alvo = uf.strip().upper() if uf else None
     for c in cards:
-        if not c["href"] or not c["preco_txt"]:
+        href = c.get("href") or ""
+        if not href or not c.get("preco_txt"):
             continue
+
+        # 1. Ignorar carrosséis de recomendação / patrocinados fora da listagem orgânica
+        if "gallery_id=" in href or "rec=" in href or "rec_detail" in href:
+            continue
+
+        # 2. Extrair UF real do subdomínio da URL (ex: https://ce.olx.com.br/... -> CE)
+        m_uf = re.search(r"https://([a-z]{2})\.olx\.com\.br", href)
+        uf_card = m_uf.group(1).upper() if m_uf else None
+
+        # Se estamos coletando para um estado específico (ex: CE), descartar cards de outros estados
+        if uf_alvo and uf_card and uf_card != uf_alvo:
+            continue
+
+        uf_final = uf_card or uf_alvo or "BR"
+
         preco = None
         digs = re.sub(r"[^\d]", "", c["preco_txt"])
         if digs:
@@ -109,13 +126,13 @@ def gravar_cards_olx(cur, cards, finalidade, uf, cidade=None, so_da_cidade=False
             if "metro" in dl or "hectare" in dl or "alqueire" in dl:
                 # area_m2_do_texto entende "48.400 metros quadrados" (o _num
                 # parava no ponto e lia 48) e área rural em ha/alqueire
-                area = area_m2_do_texto(d, uf) or _num(d)
+                area = area_m2_do_texto(d, uf_final) or _num(d)
             elif "quarto" in dl:
                 quartos = _num(d)
             elif "banheiro" in dl:
                 banheiros = _num(d)
         if area is None:  # sem o detalhe, o título costuma trazer "210 m²" ou "12 alqueires"
-            area = area_m2_do_texto(c["titulo"], uf)
+            area = area_m2_do_texto(c["titulo"], uf_final)
         preco_m2 = round(preco / area, 2) if preco and area else None
         anunciante_tipo = "proprietario" if c["dono"] else None
         tipo = _tipo_do_titulo(c["titulo"] or "")
@@ -129,7 +146,7 @@ def gravar_cards_olx(cur, cards, finalidade, uf, cidade=None, so_da_cidade=False
                    quartos=EXCLUDED.quartos, anunciante_tipo=EXCLUDED.anunciante_tipo,
                    coletado_em=NOW()""",
             (finalidade, tipo, preco, area, preco_m2, quartos, bairro,
-             cidade_card or cidade, uf, c["href"], c["titulo"], anunciante_tipo),
+             cidade_card or cidade, uf_final, href, c["titulo"], anunciante_tipo),
         )
         n += 1
     return n
