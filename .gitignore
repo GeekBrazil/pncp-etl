@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 .env
 pncpvenv
+
+# carga de fornecedores de cimento (checkpoints locais, nao versionar)
+cimento-carga/
+cimento-carga.log
