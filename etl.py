@@ -285,7 +285,7 @@ def backfill(data_de: str, data_ate: str):
             cur.execute("SELECT ultima_data_concluida FROM sync_progress WHERE modalidade_id = %s", (mod_id,))
             row = cur.fetchone()
         inicio = de
-        if row and row[0]:
+        if row and row[0] and row[0] + timedelta(days=1) > de:
             inicio = row[0] + timedelta(days=1)
             print(f"↻ Retomando {mod_nome} a partir de {inicio} (progresso salvo)")
 
