@@ -16,7 +16,7 @@ from psycopg2.extras import execute_values
 DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/pncp_db")
 PNCP_BASE   = "https://pncp.gov.br/pncp-consulta/v1"
 PAGE_SIZE   = 50   # máx 50 por página
-MAX_PAGES   = 5    # máx 5 páginas por modalidade por execução
+MAX_PAGES   = 1000 # teto de seguranca; paginar ate o fim (2026-12-21: teto 5 + janela 7d + API em ordem crescente = base parada em 12/12, nunca alcancava os editais novos)
 TIMEOUT_SEC = 30   # servidor é lento
 
 # Todas as modalidades — iterar para capturar tudo
@@ -244,7 +244,7 @@ def etl_uf(uf: str, data_ini: str, data_fim: str) -> dict:
             if pagina >= total_pag or pagina >= MAX_PAGES:
                 break
 
-            time.sleep(1)  # respeitar rate limit
+            time.sleep(0.3)  # respeitar rate limit (429 tem backoff no fetch_page)
 
         if mod_inseridos > 0:
             print(f"→ {mod_inseridos} inseridos")

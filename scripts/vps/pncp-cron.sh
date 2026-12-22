@@ -8,7 +8,7 @@ echo "$(date "+%F %T") [$1] início (container $C)" >> "$LOG"
 case "$1" in
   bf)        docker exec "$C" python3 -m transparencia_etl backfill-bf ;;
   score)     docker exec "$C" python3 score_municipios_etl.py --importar ;;
-  licit)     docker exec "$C" python3 etl.py --todas-ufs --dias 7 ;;
+  licit)     docker exec "$C" python3 etl.py --todas-ufs --dias 3 ;;
   cnpjimob)  docker exec -e UFS_ALVO=${UFS_ALVO:-RJ,BA,CE} "$C" python3 cnpj_imob_finder.py && docker exec "$C" python3 cnpj_imob_finder.py --avisar ;;
   sitesimob) for U in $(echo ${UFS_ALVO:-RJ,BA,CE} | tr , " "); do docker exec "$C" python3 imob_coletor_leads.py --uf $U; done ;;
   sancoes)   docker exec "$C" python3 sancoes_etl.py ;;
